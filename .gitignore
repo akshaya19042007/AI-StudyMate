@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+nvenu/
+.env
+.streamlit/secrets.toml
+__pyache__/
+*.pyc
