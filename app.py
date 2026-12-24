@@ -44,6 +44,8 @@ def create_chunks(text, chunk_size=500):
 
 
 # PDF Processing
+full_text =""
+chunks = []
 if uploaded_file is not None:
 
     try:
@@ -123,26 +125,100 @@ else:
     st.info("Please upload a PDF document to get started.")
 
 
-# Future Learning Modules
+# Learning Modules
 st.divider()
-
 st.header("🎓 Learning Modules")
 
-col1, col2, col3 = st.columns(3)
+if full_text.strip():
 
-with col1:
     st.subheader("💬 Document Q&A")
-    st.write("Ask questions based on your study materials.")
 
-with col2:
-    st.subheader("📖 Summaries")
-    st.write("Generate easy-to-understand study summaries.")
+    question = st.text_input("Ask a question from your PDF")
 
-with col3:
-    st.subheader("📝 Quizzes & Flashcards")
-    st.write("Practice and revise important concepts.")
+    if st.button("Get Answer"):
+        if question.strip():
+            from qa_engine import QuestionAnswerEngine
 
+            try:
+                engine = QuestionAnswerEngine()
+                answer = engine.generate_answer(question, chunks[:5])
+                st.write("### Answer")
+                st.write(answer)
+
+            except Exception as error:
+                st.error(f"Error: {error}")
+        else:
+            st.warning("Please enter a question.")
+    st.divider()
+    st.subheader("📖 AI Study Summary")
+
+    if st.button("Generate Summary"):
+        try:
+            from qa_engine import QuestionAnswerEngine
+
+            engine = QuestionAnswerEngine()
+            summary = engine.generate_summary(full_text)
+
+            st.write("### Your Study Summary")
+            st.write(summary)
+
+        except Exception as error:
+            st.error(f"Summary Error: {error}")
+    st.divider()
+    st.subheader("📝 AI Quiz Generator")
+
+    if "quiz_data" not in st.session_state:
+        st.session_state.quiz_data = None
+
+    if st.button("Generate Quiz"):
+        try:
+            from qa_engine import QuestionAnswerEngine
+
+            engine = QuestionAnswerEngine()
+            st.session_state.quiz_data = engine.generate_quiz(full_text)
+
+        except Exception as error:
+            st.error(f"Quiz Error: {error}")
+
+    if st.session_state.quiz_data:
+        for i, item in enumerate(st.session_state.quiz_data):
+            st.write(f"**Q{i+1}. {item['question']}**")
+
+            st.radio(
+                "Choose your answer",
+                options=list(item["options"].keys()),
+                format_func=lambda key, opts=item["options"]: f"{key}) {opts[key]}",
+                key=f"quiz_answer_{i}"
+            )
+
+        if st.button("Submit Quiz"):
+            score = 0
+
+            for i, item in enumerate(st.session_state.quiz_data):
+                selected = st.session_state.get(f"quiz_answer_{i}")
+
+                if selected == item["answer"]:
+                    score += 1
+
+            st.success(f"Your Score: {score}/{len(st.session_state.quiz_data)}")
+             
+            for i, item in enumerate(st.session_state.quiz_data):
+                selected = st.session_state.get(f"quiz_answer_{i}")
+                correct = item["answer"]
+
+                if selected == correct:
+                    st.write(f"Q{i+1}: ✅ Correct")
+                else:
+                    st.write(f"Q{i+1}: ❌ Incorrect")
+
+                st.info(
+                    f"Correct Answer: {correct}) {item['options'][correct]}"
+                )
+
+    
+
+else:
+    st.info("Upload a PDF to use the learning modules.")
 
 st.divider()
-
 st.caption("AI StudyMate | Learn Smarter, Study Better.")

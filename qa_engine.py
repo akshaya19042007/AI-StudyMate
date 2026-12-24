@@ -1,41 +1,96 @@
 import os
-from openai import OpenAI
+import json
+from dotenv import load_dotenv
+from google import genai
+
+load_dotenv()
 
 
 class QuestionAnswerEngine:
 
-    def __init__(self, model="gpt-4o-mini"):
-
-        self.client = OpenAI(
-            api_key=os.getenv("OPENAI_API_KEY")
+    def __init__(self, model="gemini-3.5-flash-lite"):
+        self.client = genai.Client(
+            api_key=os.getenv("GEMINI_API_KEY")
         )
-
         self.model = model
 
     def generate_answer(self, question, retrieved_documents):
 
         if not retrieved_documents:
-            return "The answer is not available in the uploaded documents."
+            return "Answer not found in uploaded documents."
 
         context = "\n\n".join(retrieved_documents)
 
-        response = self.client.chat.completions.create(
+        prompt = f"""
+        Answer only using the provided document context.
+        If the answer is not available, say so.
+
+        Context:
+        {context}
+
+        Question:
+        {question}
+        """
+
+        response = self.client.models.generate_content(
             model=self.model,
-            messages=[
-                {
-                    "role": "system",
-                    "content": (
-                        "Answer questions only using the provided context. "
-                        "If the answer is not present, say it is not "
-                        "available in the uploaded documents."
-                    )
-                },
-                {
-                    "role": "user",
-                    "content": f"Context:\n{context}\n\nQuestion: {question}"
-                }
-            ],
-            temperature=0.2
+            contents=prompt
         )
 
-        return response.choices[0].message.content
+        return response.text
+    def generate_summary(self, document_text):
+
+        if not document_text.strip():
+            return "No document content available."
+
+        prompt = f"""
+        Create a simple and clear study summary
+        using only the following document.
+
+        Include:
+        1. Main topics
+        2. Important points
+        3. Key definitions
+        4. Short conclusion
+
+        Document:
+        {document_text[:12000]}
+        """
+
+        response = self.client.models.generate_content(
+            model=self.model,
+            contents=prompt
+        )
+
+        return response.text
+    def generate_quiz(self, document_text):
+
+        prompt = f"""
+        Create exactly 5 MCQ questions from this document.
+
+        Return ONLY valid JSON in this format:
+        [
+          {{
+            "question": "Question text",
+            "options": {{
+              "A": "Option A",
+              "B": "Option B",
+              "C": "Option C",
+              "D": "Option D"
+            }},
+            "answer": "B"
+          }}
+        ]
+
+        Do not include markdown or explanations.
+
+        Document:
+        {document_text[:12000]}
+        """
+
+        response = self.client.models.generate_content(
+            model=self.model,
+            contents=prompt
+        )
+
+        return json.loads(response.text)
