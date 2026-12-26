@@ -1,12 +1,11 @@
 import streamlit as st
 import fitz
-import pandas as pd
 
 # =========================================
 # PAGE CONFIGURATION
 # =========================================
 st.set_page_config(
-    page_title="AI StudyMate",
+    page_title="FocusBuddy | AI StudyMate",
     page_icon="🤖",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -35,44 +34,65 @@ for key, value in defaults.items():
 
 
 # =========================================
-# PREMIUM ANIMATED CSS
+# HELPER FUNCTIONS
+# =========================================
+def create_chunks(text, chunk_size=500):
+    words = text.split()
+    return [
+        " ".join(words[i:i + chunk_size])
+        for i in range(0, len(words), chunk_size)
+    ]
+
+
+def answer_is_correct(selected, answer, options):
+    if selected is None:
+        return False
+
+    selected = str(selected).strip().lower()
+    answer = str(answer).strip().lower()
+
+    selected_text = str(
+        options.get(selected.upper(), "")
+    ).strip().lower()
+
+    answer_text = str(
+        options.get(answer.upper(), "")
+    ).strip().lower()
+
+    return (
+        selected == answer
+        or selected_text == answer
+        or selected == answer_text
+    )
+
+
+# =========================================
+# ANIMATED BLACK & PURPLE THEME
 # =========================================
 st.markdown("""
 <style>
 
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
 
-:root {
-    --navy: #100833;
-    --purple: #7025e8;
-    --violet: #a23bff;
-    --cyan: #28d9ff;
-    --pink: #ff54c8;
-    --yellow: #ffbf24;
-    --lavender: #eee5ff;
-}
-
 html, body, [class*="css"] {
     font-family: 'Poppins', sans-serif;
 }
 
 .stApp {
-    background: linear-gradient(
-        125deg,
-        #e8e1ff,
-        #f7efff,
-        #e3f6ff,
-        #f8e8ff
-    );
-    background-size: 300% 300%;
-    animation: backgroundMove 15s ease infinite;
+    background:
+        radial-gradient(ellipse at 15% 10%, #30105a 0%, transparent 35%),
+        radial-gradient(ellipse at 90% 80%, #260c45 0%, transparent 35%),
+        #090610;
+    color: #ffffff;
 }
 
-@keyframes backgroundMove {
-    0% {background-position: 0% 50%;}
-    50% {background-position: 100% 50%;}
-    100% {background-position: 0% 50%;}
+.main .block-container {
+    max-width: 1450px;
+    padding-top: 1.5rem;
+    padding-bottom: 2rem;
 }
+
+/* ANIMATIONS */
 
 @keyframes fadeUp {
     from {
@@ -86,23 +106,32 @@ html, body, [class*="css"] {
 }
 
 @keyframes floatRobot {
-    0%, 100% {transform: translateY(0);}
-    50% {transform: translateY(-9px);}
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
 }
 
-@keyframes glow {
+@keyframes pulseGlow {
     0%, 100% {
-        box-shadow: 0 0 10px #9c5cff;
+        box-shadow: 0 0 10px #792de0;
     }
     50% {
-        box-shadow: 0 0 25px #36dfff;
+        box-shadow: 0 0 28px #b45cff;
     }
 }
 
-.main .block-container {
-    max-width: 1450px;
-    padding-top: 1.5rem;
-    padding-bottom: 2rem;
+@keyframes gradientFlow {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+@keyframes robotGlow {
+    0%, 100% {
+        filter: drop-shadow(0 0 8px #9e45ff);
+    }
+    50% {
+        filter: drop-shadow(0 0 22px #35dfff);
+    }
 }
 
 /* SIDEBAR */
@@ -110,12 +139,11 @@ html, body, [class*="css"] {
 section[data-testid="stSidebar"] {
     background: linear-gradient(
         180deg,
-        #10052e,
-        #21105b,
-        #381078,
-        #190b48
-    );
-    border-right: 2px solid rgba(183, 125, 255, 0.3);
+        #080510,
+        #160927,
+        #250c40
+    ) !important;
+    border-right: 1px solid #7025b9;
 }
 
 section[data-testid="stSidebar"] * {
@@ -128,39 +156,41 @@ section[data-testid="stSidebar"] hr {
 
 .sidebar-logo {
     text-align: center;
-    padding: 18px 5px 25px;
-    border-radius: 20px;
+    padding: 22px 10px;
+    border-radius: 22px;
     background: linear-gradient(
         135deg,
-        rgba(125, 45, 255, .25),
-        rgba(31, 194, 255, .12)
+        #1c0c32,
+        #3b1265
     );
-    margin-bottom: 20px;
+    border: 1px solid #9144df;
+    box-shadow: 0 0 20px rgba(145,68,223,.2);
+    margin-bottom: 22px;
 }
 
 .sidebar-robot {
     font-size: 65px;
     display: block;
-    animation: floatRobot 3s ease-in-out infinite;
-    filter: drop-shadow(0 0 12px #48dfff);
+    animation: floatRobot 3s ease-in-out infinite,
+               robotGlow 3s ease-in-out infinite;
 }
 
 .sidebar-logo h1 {
-    font-size: 27px;
     color: white;
+    font-size: 27px;
     font-weight: 800;
     margin: 5px 0;
 }
 
 .sidebar-logo p {
-    color: #d9c7ff;
+    color: #d9baff;
     font-size: 12px;
 }
 
-.sidebar-section {
-    color: #d9c4ff;
-    font-size: 13px;
+.sidebar-heading {
+    color: #c99aff;
     font-weight: 700;
+    font-size: 13px;
     letter-spacing: 1px;
     margin: 20px 0 10px;
 }
@@ -168,21 +198,22 @@ section[data-testid="stSidebar"] hr {
 /* HERO */
 
 .hero {
-    position: relative;
-    overflow: hidden;
-    padding: 34px;
-    border-radius: 26px;
     background: linear-gradient(
-        115deg,
-        #100750,
-        #3511a2,
-        #7928d9,
-        #087edb
+        120deg,
+        #10081e,
+        #35105c,
+        #7020b9,
+        #32106a
     );
-    color: white;
-    box-shadow: 0 12px 35px rgba(54, 23, 140, .25);
-    animation: fadeUp 1s ease;
-    margin-bottom: 24px;
+    background-size: 250% 250%;
+    animation: gradientFlow 9s ease infinite,
+               fadeUp 1s ease;
+    border: 1px solid #a34cff;
+    border-radius: 25px;
+    padding: 30px;
+    box-shadow: 0 0 25px rgba(139,54,230,.25);
+    margin-bottom: 20px;
+    min-height: 280px;
 }
 
 .hero h1 {
@@ -192,48 +223,83 @@ section[data-testid="stSidebar"] hr {
 }
 
 .hero p {
-    color: #eee5ff;
+    color: #eadbff;
     font-size: 14px;
-}
-
-.hero-highlight {
-    color: #ffd23f;
-}
-
-.hero-robot {
-    font-size: 100px;
-    text-align: center;
-    animation: floatRobot 3s ease-in-out infinite;
-    filter: drop-shadow(0 0 15px #49dcff);
 }
 
 .hero-tag {
     display: inline-block;
-    padding: 8px 15px;
+    padding: 7px 14px;
     border-radius: 30px;
-    background: rgba(255,255,255,.15);
+    background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.2);
+    color: #f2dfff;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.hero-highlight {
+    color: #e0aaff;
+}
+
+.robot-panel {
+    min-height: 280px;
+    border-radius: 25px;
+    background: linear-gradient(
+        145deg,
+        #1c0b30,
+        #3b1462,
+        #160a2c
+    );
+    border: 1px solid #a34cff;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 0 25px rgba(143,65,240,.25);
+    animation: fadeUp 1.2s ease;
+}
+
+.robot-art {
+    font-size: 72px;
+    animation: floatRobot 3s ease-in-out infinite,
+               robotGlow 3s ease-in-out infinite;
+}
+
+.robot-desk {
+    font-size: 42px;
+    margin-top: -5px;
+}
+
+.robot-panel h3 {
     color: white;
+    font-size: 18px;
+}
+
+.robot-panel p {
+    color: #d8baff;
     font-size: 12px;
 }
 
-/* SECTION HEADINGS */
+/* HEADINGS */
 
 .section-title {
+    color: #d7a5ff;
     font-size: 25px;
     font-weight: 800;
-    color: #21106d;
-    margin-top: 22px;
-    margin-bottom: 14px;
+    margin: 25px 0 15px;
 }
 
 /* CARDS */
 
 .info-card {
-    background: rgba(255,255,255,.88);
-    padding: 22px;
-    border-radius: 20px;
-    border: 1px solid #d9c8ff;
-    box-shadow: 0 7px 22px rgba(75, 38, 150, .09);
+    background: linear-gradient(
+        145deg,
+        #1a1027,
+        #29133f
+    );
+    border: 1px solid #7135a9;
+    border-radius: 19px;
+    padding: 20px;
+    box-shadow: 0 6px 20px rgba(113,53,169,.12);
     transition: all .3s ease;
     animation: fadeUp .7s ease;
     margin-bottom: 15px;
@@ -241,39 +307,44 @@ section[data-testid="stSidebar"] hr {
 
 .info-card:hover {
     transform: translateY(-5px);
-    box-shadow: 0 13px 30px rgba(112, 37, 232, .2);
+    border-color: #c17aff;
+    box-shadow: 0 0 22px rgba(161,75,255,.3);
 }
 
 .info-card h3 {
-    color: #40138d;
+    color: #e4c4ff;
 }
 
 .info-card p {
-    color: #51456b;
+    color: #ded0ed;
 }
 
 /* METRICS */
 
 div[data-testid="stMetric"] {
-    background: linear-gradient(145deg, #ffffff, #f0e8ff);
-    border: 1px solid #d8c5ff;
-    border-radius: 19px;
-    padding: 18px;
-    box-shadow: 0 7px 20px rgba(80, 40, 150, .1);
+    background: linear-gradient(
+        145deg,
+        #1a1027,
+        #29133f
+    );
+    border: 1px solid #7135a9;
+    border-radius: 18px;
+    padding: 17px;
+    box-shadow: 0 5px 18px rgba(113,53,169,.15);
     transition: .3s ease;
 }
 
 div[data-testid="stMetric"]:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 10px 25px rgba(112, 37, 232, .2);
+    transform: translateY(-4px);
+    box-shadow: 0 0 22px rgba(161,75,255,.3);
 }
 
 div[data-testid="stMetricLabel"] {
-    color: #5324a4;
+    color: #d4b4ff;
 }
 
 div[data-testid="stMetricValue"] {
-    color: #170b53;
+    color: #ffffff;
     font-weight: 800;
 }
 
@@ -282,47 +353,46 @@ div[data-testid="stMetricValue"] {
 .stButton > button {
     background: linear-gradient(
         100deg,
-        #6420df,
-        #a02df3,
-        #397bff
+        #7025d9,
+        #a238ff,
+        #7428d8
     );
-    color: white;
-    border: none;
-    border-radius: 13px;
-    padding: 11px 18px;
+    background-size: 200% 200%;
+    animation: gradientFlow 5s ease infinite;
+    color: white !important;
+    border: 1px solid #c58bff;
+    border-radius: 12px;
     font-weight: 700;
-    transition: all .3s ease;
-    box-shadow: 0 5px 15px rgba(112, 37, 232, .2);
+    transition: .3s ease;
+    box-shadow: 0 0 12px rgba(162,56,255,.2);
 }
 
 .stButton > button:hover {
     transform: translateY(-3px);
-    box-shadow: 0 0 20px #9c65ff;
-    color: white;
-    border: none;
+    box-shadow: 0 0 23px #a238ff;
 }
 
 /* INPUTS */
 
 .stTextInput input,
 .stTextArea textarea {
-    background: #ffffff !important;
-    color: #211044 !important;
-    border: 1px solid #b99af5 !important;
+    background: #1b1128 !important;
+    color: white !important;
+    border: 1px solid #9555d6 !important;
     border-radius: 12px !important;
 }
 
 .stTextInput input::placeholder {
-    color: #75688e !important;
+    color: #c2a9d9 !important;
 }
 
-/* UPLOAD BOX */
+/* PDF UPLOAD */
 
 [data-testid="stFileUploader"] {
-    background: linear-gradient(135deg, #25105f, #45208c);
-    border: 2px dashed #a98aff;
-    border-radius: 18px;
-    padding: 14px;
+    background: #211032 !important;
+    border: 2px dashed #a34cff !important;
+    border-radius: 17px !important;
+    padding: 12px;
 }
 
 [data-testid="stFileUploader"] * {
@@ -330,115 +400,100 @@ div[data-testid="stMetricValue"] {
 }
 
 [data-testid="stFileUploader"] button {
-    background: linear-gradient(90deg, #7731e9, #a23bff) !important;
+    background: #7025d9 !important;
     color: white !important;
-    border: none !important;
-    border-radius: 10px !important;
+    border: 1px solid #bd82ff !important;
 }
 
 /* TABS */
 
 .stTabs [data-baseweb="tab-list"] {
     gap: 8px;
-    background: rgba(255,255,255,.55);
-    padding: 8px;
-    border-radius: 17px;
+    background: #160d23;
+    border-radius: 14px;
+    padding: 7px;
 }
 
 .stTabs [data-baseweb="tab"] {
-    background: #eee5ff;
-    border-radius: 12px;
-    padding: 12px 18px;
-    color: #32106d;
-    font-weight: 700;
+    background: #29143d;
+    color: #eadbff;
+    border-radius: 10px;
+    font-weight: 600;
 }
 
 .stTabs [aria-selected="true"] {
-    background: linear-gradient(90deg, #7125e9, #a32cff);
+    background: #792de0 !important;
+    color: white !important;
+}
+
+/* EXPANDERS */
+
+[data-testid="stExpander"] {
+    background: #1b1028;
+    border: 1px solid #7135a9;
+    border-radius: 14px;
+}
+
+[data-testid="stExpander"] summary {
     color: white !important;
 }
 
 /* RADIO */
 
 .stRadio label {
-    color: #281052 !important;
-    font-weight: 500;
+    color: #eee0ff !important;
 }
 
-/* EXPANDER */
-
-[data-testid="stExpander"] {
-    background: rgba(255,255,255,.8);
-    border: 1px solid #d8c4ff;
-    border-radius: 15px;
-}
-
-/* SUCCESS / INFO */
+/* ALERTS */
 
 div[data-testid="stAlert"] {
     border-radius: 13px;
+}
+
+/* PROGRESS */
+
+.stProgress > div > div > div {
+    background: linear-gradient(
+        90deg,
+        #792de0,
+        #d04dff,
+        #35dfff
+    );
 }
 
 /* FOOTER */
 
 .footer {
     text-align: center;
-    color: #4a2389;
     padding: 30px 10px;
-    font-size: 13px;
-    margin-top: 30px;
-    border-top: 1px solid #cbb7f5;
+    margin-top: 35px;
+    border-top: 1px solid #54217c;
+    color: #c9a6eb;
 }
 
 .footer strong {
-    font-size: 20px;
-    color: #4b18a4;
+    color: #e3baff;
+    font-size: 22px;
 }
 
-/* PROGRESS */
+/* GENERAL TEXT */
 
-.stProgress > div > div > div {
-    background: linear-gradient(90deg, #7528e8, #24c9ff);
+.stMarkdown, .stMarkdown p,
+.stMarkdown li {
+    color: #eee4f8;
 }
 
-/* MOBILE */
-
-@media (max-width: 768px) {
-    .hero {
-        padding: 22px;
-    }
-
+@media(max-width: 768px) {
     .hero h1 {
         font-size: 27px;
     }
-
-    .hero-robot {
-        font-size: 65px;
-    }
-
-    .section-title {
-        font-size: 21px;
+    .robot-art {
+        font-size: 60px;
     }
 }
 
 </style>
 """, unsafe_allow_html=True)
-
-
-# =========================================
-# TEXT CHUNKING
-# =========================================
-def create_chunks(text, chunk_size=500):
-
-    words = text.split()
-    chunks = []
-
-    for i in range(0, len(words), chunk_size):
-        chunks.append(
-            " ".join(words[i:i + chunk_size])
-        )
-
-    return chunks
 
 
 # =========================================
@@ -449,27 +504,28 @@ with st.sidebar:
     st.markdown("""
     <div class="sidebar-logo">
         <span class="sidebar-robot">🤖</span>
-        <h1>AI StudyMate</h1>
-        <p>Learn Smarter • Study Better</p>
+        <h1>FocusBuddy</h1>
+        <p>AI Powered Study Companion</p>
+        <p>Learn • Focus • Achieve</p>
     </div>
     """, unsafe_allow_html=True)
 
     st.markdown(
-        '<div class="sidebar-section">🚀 LEARNING SPACE</div>',
+        '<div class="sidebar-heading">🚀 LEARNING SPACE</div>',
         unsafe_allow_html=True
     )
 
     st.write("Your intelligent AI study companion.")
 
     st.markdown(
-        '<div class="sidebar-section">📄 UPLOAD STUDY MATERIAL</div>',
+        '<div class="sidebar-heading">📄 UPLOAD STUDY MATERIAL</div>',
         unsafe_allow_html=True
     )
 
     uploaded_file = st.file_uploader(
         "Choose your PDF",
         type=["pdf"],
-        help="Upload your study material in PDF format."
+        help="Upload your study material."
     )
 
     process_button = st.button(
@@ -480,27 +536,27 @@ with st.sidebar:
     if uploaded_file:
         st.success("📄 PDF selected successfully!")
     else:
-        st.caption("Upload a PDF to unlock learning tools.")
+        st.info("Upload a PDF to begin.")
 
     st.markdown("""
     <div style="
-        margin-top:25px;
-        padding:20px;
-        border-radius:20px;
-        background:linear-gradient(135deg,#4620a0,#811ce0);
+        background:linear-gradient(135deg,#35105c,#792de0);
+        padding:18px;
+        border-radius:18px;
         text-align:center;
-        box-shadow:0 0 18px rgba(153,80,255,.4);
+        margin-top:20px;
+        box-shadow:0 0 20px rgba(162,56,255,.25);
     ">
-        <div style="font-size:38px;">🏆</div>
-        <b>You're on the path to success!</b>
-        <p style="font-size:12px;color:#e8d9ff;">
-        Keep learning. Keep growing.
+        <div style="font-size:35px;">🏆</div>
+        <b>Keep Learning!</b>
+        <p style="font-size:12px;color:#eadbff;">
+        Your success starts here.
         </p>
     </div>
     """, unsafe_allow_html=True)
 
     st.markdown(
-        "<p style='text-align:center;color:#d7c3ff;margin-top:25px;'>💜 Learn Smarter. Grow Faster.</p>",
+        "<p style='text-align:center;color:#d8baff;margin-top:25px;'>💜 Focus • Learn • Grow</p>",
         unsafe_allow_html=True
     )
 
@@ -508,36 +564,35 @@ with st.sidebar:
 # =========================================
 # HERO SECTION
 # =========================================
-hero_col1, hero_col2 = st.columns([2.2, 1])
+hero_col1, hero_col2 = st.columns([2, 1])
 
 with hero_col1:
     st.markdown("""
     <div class="hero">
         <span class="hero-tag">✨ AI POWERED LEARNING</span>
-        <h1>Welcome to<br>
-        <span class="hero-highlight">AI StudyMate</span></h1>
+        <h1>
+            Welcome to<br>
+            <span class="hero-highlight">FocusBuddy</span>
+        </h1>
         <p><b>Your intelligent learning companion.</b></p>
         <p>
-        Upload your study materials, ask questions,
-        generate summaries and test your knowledge
-        with AI-powered learning tools.
+            Upload your study materials, ask questions,
+            generate summaries and test your knowledge
+            with AI-powered learning tools.
         </p>
-        <p style="color:#ffd44b;font-weight:700;">
-        Dream • Learn • Achieve
+        <p style="color:#e6baff;font-weight:700;">
+            DREAM • LEARN • ACHIEVE
         </p>
     </div>
     """, unsafe_allow_html=True)
 
 with hero_col2:
     st.markdown("""
-    <div class="hero">
-        <div class="hero-robot">🤖</div>
-        <h3 style="text-align:center;color:white;">
-        Your AI Study Buddy
-        </h3>
-        <p style="text-align:center;">
-        Let's make learning smarter!
-        </p>
+    <div class="robot-panel">
+        <div class="robot-art">🤖</div>
+        <div class="robot-desk">🪑 💻</div>
+        <h3>Your AI Study Buddy</h3>
+        <p>Ready to answer your questions!</p>
     </div>
     """, unsafe_allow_html=True)
 
@@ -546,6 +601,8 @@ with hero_col2:
 # PDF PROCESSING
 # =========================================
 if uploaded_file is not None and process_button:
+
+    pdf_document = None
 
     try:
         pdf_data = uploaded_file.getvalue()
@@ -560,7 +617,6 @@ if uploaded_file is not None and process_button:
         for page_number, page in enumerate(
             pdf_document, start=1
         ):
-
             extracted_pages.append({
                 "page": page_number,
                 "text": page.get_text()
@@ -573,12 +629,14 @@ if uploaded_file is not None and process_button:
         chunks = create_chunks(full_text)
 
         if not full_text.strip():
+
             st.warning(
                 "No readable text found in this PDF. "
                 "It may contain scanned pages."
             )
 
         else:
+
             st.session_state.full_text = full_text
             st.session_state.chunks = chunks
             st.session_state.extracted_pages = extracted_pages
@@ -596,16 +654,18 @@ if uploaded_file is not None and process_button:
                 if key.startswith("quiz_choice_"):
                     del st.session_state[key]
 
-            st.success("🎉 Document processed successfully!")
-
-        pdf_document.close()
+            st.success("🎉 PDF processed successfully!")
 
     except Exception as error:
         st.error(f"PDF Processing Error: {error}")
 
+    finally:
+        if pdf_document is not None:
+            pdf_document.close()
+
 
 # =========================================
-# LOAD PROCESSED DATA
+# LOAD DATA
 # =========================================
 full_text = st.session_state.full_text
 chunks = st.session_state.chunks
@@ -628,29 +688,13 @@ if full_text.strip():
 
     col1, col2, col3 = st.columns(3)
 
-    col1.metric(
-        "📄 Total Pages",
-        total_pages
-    )
-
-    col2.metric(
-        "📝 Total Words",
-        total_words
-    )
-
-    col3.metric(
-        "🧩 Total Chunks",
-        total_chunks
-    )
+    col1.metric("📄 Total Pages", total_pages)
+    col2.metric("📝 Total Words", total_words)
+    col3.metric("🧩 Total Chunks", total_chunks)
 
     with st.expander("📖 View Extracted Document Text"):
-
         for item in extracted_pages:
-
-            st.markdown(
-                f"**📄 Page {item['page']}**"
-            )
-
+            st.markdown(f"**Page {item['page']}**")
             st.write(item["text"])
 
 else:
@@ -689,9 +733,7 @@ with chat_tab:
 
     st.subheader("💬 AI Document Assistant")
 
-    st.write(
-        "Ask questions based on your uploaded PDF."
-    )
+    st.write("Ask questions based on your uploaded PDF.")
 
     question = st.text_input(
         "What would you like to know?",
@@ -703,9 +745,7 @@ with chat_tab:
 
         if not full_text.strip():
 
-            st.warning(
-                "Please upload and process a PDF first."
-            )
+            st.warning("Please upload and process a PDF first.")
 
         elif question.strip():
 
@@ -734,11 +774,9 @@ with chat_tab:
                 st.session_state.source_pages = source_pages
 
             except Exception as error:
-
                 st.error(f"Q&A Error: {error}")
 
         else:
-
             st.warning("Please enter a question.")
 
     if st.session_state.last_answer:
@@ -746,25 +784,16 @@ with chat_tab:
         st.markdown("### ✨ AI Generated Answer")
 
         with st.container(border=True):
-            st.markdown(
-                st.session_state.last_answer
-            )
+            st.markdown(st.session_state.last_answer)
 
         st.markdown("### 📄 Possible Source Pages")
 
         if st.session_state.source_pages:
-
             st.info(
-                ", ".join(
-                    map(str, st.session_state.source_pages)
-                )
+                ", ".join(map(str, st.session_state.source_pages))
             )
-
         else:
-
-            st.info(
-                "Source page could not be identified."
-            )
+            st.info("Source page could not be identified.")
 
 
 # =========================================
@@ -782,9 +811,7 @@ with summary_tab:
 
         if not full_text.strip():
 
-            st.warning(
-                "Please upload and process a PDF first."
-            )
+            st.warning("Please upload and process a PDF first.")
 
         else:
 
@@ -800,7 +827,6 @@ with summary_tab:
                 st.session_state.summary_generated = True
 
             except Exception as error:
-
                 st.error(f"Summary Error: {error}")
 
     if st.session_state.summary:
@@ -808,9 +834,7 @@ with summary_tab:
         st.markdown("### 🌟 Your Study Summary")
 
         with st.container(border=True):
-            st.markdown(
-                st.session_state.summary
-            )
+            st.markdown(st.session_state.summary)
 
 
 # =========================================
@@ -820,17 +844,13 @@ with quiz_tab:
 
     st.subheader("📝 AI Quiz Challenge")
 
-    st.write(
-        "Test your understanding with AI-generated questions."
-    )
+    st.write("Test your understanding with AI-generated questions.")
 
     if st.button("🎯 Generate Quiz"):
 
         if not full_text.strip():
 
-            st.warning(
-                "Please upload and process a PDF first."
-            )
+            st.warning("Please upload and process a PDF first.")
 
         else:
 
@@ -845,6 +865,7 @@ with quiz_tab:
                     st.warning("No quiz questions were generated.")
 
                 else:
+
                     for key in list(st.session_state.keys()):
                         if key.startswith("quiz_choice_"):
                             del st.session_state[key]
@@ -854,23 +875,21 @@ with quiz_tab:
                     st.session_state.quiz_submitted = False
 
             except Exception as error:
-
                 st.error(f"Quiz Error: {error}")
 
     quiz_data = st.session_state.quiz_data
 
     if quiz_data:
 
-        st.markdown("### 🧠 Answer the following questions")
+        st.markdown("### 🧠 Answer the Questions")
 
         for i, item in enumerate(quiz_data):
 
             st.markdown(
-                f"**Question {i + 1} of {len(quiz_data)}**"
-            )
-
-            st.markdown(
-                f"<div class='info-card'><h3>Q{i + 1}. {item['question']}</h3></div>",
+                f"<div class='info-card'>"
+                f"<h3>Question {i + 1}</h3>"
+                f"<p>{item['question']}</p>"
+                f"</div>",
                 unsafe_allow_html=True
             )
 
@@ -892,38 +911,30 @@ with quiz_tab:
                     f"quiz_choice_{i}"
                 )
 
-                correct = str(item["answer"]).strip()
+                correct = item["answer"]
 
-                selected_text = (
-                    str(options.get(selected, selected)).strip()
-                    if selected is not None else ""
-                )
-
-                correct_text = (
-                    str(options.get(correct, correct)).strip()
-                )
-
-                is_correct = (
-                    selected is not None
-                    and (
-                        selected.strip().lower() == correct.lower()
-                        or selected_text.lower() == correct.lower()
-                    )
-                )
-
-                if is_correct:
+                if answer_is_correct(
+                    selected,
+                    correct,
+                    options
+                ):
 
                     st.success("✅ Correct Answer!")
 
                 else:
 
+                    correct_key = str(correct).strip().upper()
+
+                    correct_text = options.get(
+                        correct_key,
+                        correct
+                    )
+
                     st.error("❌ Incorrect Answer")
 
                     st.info(
-                        f"Correct Answer: {correct}) {correct_text}"
+                        f"Correct Answer: {correct_key}) {correct_text}"
                     )
-
-                st.divider()
 
         if not st.session_state.quiz_submitted:
 
@@ -937,30 +948,16 @@ with quiz_tab:
                         f"quiz_choice_{i}"
                     )
 
-                    correct = str(item["answer"]).strip()
-
-                    options = item["options"]
-
-                    selected_text = (
-                        str(options.get(selected, selected)).strip()
-                        if selected is not None else ""
-                    )
-
-                    correct_text = (
-                        str(options.get(correct, correct)).strip()
-                    )
-
-                    if (
-                        selected is not None
-                        and (
-                            selected.strip().lower() == correct.lower()
-                            or selected_text.lower() == correct.lower()
-                        )
+                    if answer_is_correct(
+                        selected,
+                        item["answer"],
+                        item["options"]
                     ):
                         score += 1
 
                 st.session_state.quiz_score = score
                 st.session_state.quiz_submitted = True
+
                 st.rerun()
 
         if st.session_state.quiz_submitted:
@@ -969,7 +966,7 @@ with quiz_tab:
             score = st.session_state.quiz_score or 0
 
             percentage = (
-                (score / total) * 100 if total else 0
+                score / total * 100 if total else 0
             )
 
             st.markdown("### 🏆 Your Quiz Result")
@@ -978,12 +975,12 @@ with quiz_tab:
 
             col1.metric("Correct Answers", score)
             col2.metric("Total Questions", total)
-            col3.metric("Score Percentage", f"{percentage:.1f}%")
+            col3.metric("Percentage", f"{percentage:.1f}%")
 
             st.progress(percentage / 100)
 
             if percentage >= 80:
-                st.success("🌟 Excellent work! Keep it up!")
+                st.success("🌟 Excellent! Great performance!")
 
             elif percentage >= 50:
                 st.info("👏 Good effort! Keep practising.")
@@ -991,15 +988,15 @@ with quiz_tab:
             else:
                 st.warning("💪 Keep learning. You can improve!")
 
-            if st.button("🔄 Try a New Quiz"):
-
-                st.session_state.quiz_data = None
-                st.session_state.quiz_score = None
-                st.session_state.quiz_submitted = False
+            if st.button("🔄 Generate New Quiz"):
 
                 for key in list(st.session_state.keys()):
                     if key.startswith("quiz_choice_"):
                         del st.session_state[key]
+
+                st.session_state.quiz_data = None
+                st.session_state.quiz_score = None
+                st.session_state.quiz_submitted = False
 
                 st.rerun()
 
@@ -1011,29 +1008,21 @@ with progress_tab:
 
     st.subheader("📈 Your Learning Progress")
 
-    pdf_done = 1 if full_text.strip() else 0
-    qna_done = 1 if st.session_state.qna_count > 0 else 0
-    summary_done = 1 if st.session_state.summary_generated else 0
-    quiz_done = 1 if st.session_state.quiz_submitted else 0
+    pdf_done = int(bool(full_text.strip()))
+    qna_done = int(st.session_state.qna_count > 0)
+    summary_done = int(st.session_state.summary_generated)
+    quiz_done = int(st.session_state.quiz_submitted)
 
     completed = (
         pdf_done + qna_done + summary_done + quiz_done
     )
 
-    progress_percentage = (completed / 4) * 100
+    progress_percentage = completed / 4 * 100
 
     col1, col2, col3 = st.columns(3)
 
-    col1.metric(
-        "📚 Topics Covered",
-        total_chunks
-    )
-
-    col2.metric(
-        "📄 Pages Studied",
-        total_pages
-    )
-
+    col1.metric("📚 Topics Covered", total_chunks)
+    col2.metric("📄 Pages Studied", total_pages)
     col3.metric(
         "📝 Quiz Questions",
         len(st.session_state.quiz_data or [])
@@ -1042,7 +1031,7 @@ with progress_tab:
     st.markdown("### 🌟 Overall Learning Progress")
 
     st.markdown(
-        f"<h2 style='color:#6420df;'>{progress_percentage:.0f}% Completed</h2>",
+        f"<h2 style='color:#c58aff;'>{progress_percentage:.0f}% Completed</h2>",
         unsafe_allow_html=True
     )
 
@@ -1050,66 +1039,54 @@ with progress_tab:
 
     st.markdown("### 📊 Learning Activity Chart")
 
-    progress_df = pd.DataFrame({
-        "Module": [
-            "PDF",
-            "Q&A",
-            "Summary",
-            "Quiz"
-        ],
-        "Completion": [
-            pdf_done * 100,
-            qna_done * 100,
-            summary_done * 100,
-            quiz_done * 100
-        ]
-    })
+    activity_data = {
+        "PDF": pdf_done * 100,
+        "Q&A": qna_done * 100,
+        "Summary": summary_done * 100,
+        "Quiz": quiz_done * 100
+    }
 
-    st.bar_chart(
-        progress_df,
-        x="Module",
-        y="Completion"
-    )
+    st.bar_chart(activity_data)
 
-    st.markdown("### 🎯 Learning Module Status")
+    st.markdown("### 🎯 Module Status")
 
-    status_items = [
+    modules = [
         ("📄 PDF Processing", pdf_done),
         ("💬 Chat Q&A", qna_done),
         ("📖 Summary", summary_done),
         ("📝 Quiz", quiz_done)
     ]
 
-    for label, status in status_items:
+    for module, status in modules:
 
         if status:
-            st.success(f"✅ {label} — Completed")
+            st.success(f"✅ {module} — Completed")
         else:
-            st.info(f"⏳ {label} — Pending")
+            st.info(f"⏳ {module} — Pending")
 
     if st.session_state.quiz_submitted:
-
-        st.markdown("### 🏆 Latest Quiz Performance")
 
         total = len(st.session_state.quiz_data or [])
         score = st.session_state.quiz_score or 0
 
-        percentage = (
-            (score / total) * 100 if total else 0
-        )
+        percentage = score / total * 100 if total else 0
 
-        st.metric(
-            "Latest Quiz Score",
-            f"{score}/{total}",
-            f"{percentage:.1f}%"
-        )
+        st.markdown("### 🏆 Latest Quiz Performance")
 
-    st.markdown("### 💜 Keep Going!")
+        col1, col2 = st.columns(2)
 
-    st.write(
-        "Every question you ask and every topic you study "
-        "takes you one step closer to your learning goals."
-    )
+        col1.metric("Quiz Score", f"{score}/{total}")
+        col2.metric("Percentage", f"{percentage:.1f}%")
+
+    st.markdown("""
+    <div class="info-card">
+        <h3>💜 Keep Going!</h3>
+        <p>
+        Every question you ask and every topic you study
+        takes you one step closer to your learning goals.
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
 
 
 # =========================================
@@ -1117,8 +1094,8 @@ with progress_tab:
 # =========================================
 st.markdown("""
 <div class="footer">
-    <strong>🤖 AI StudyMate</strong>
-    <p>Learn Smarter • Study Better • Grow Faster</p>
-    <p>© 2026 AI StudyMate | Powered by AI</p>
+    <strong>🤖 FocusBuddy</strong>
+    <p>AI StudyMate | Learn • Focus • Achieve</p>
+    <p>© 2026 | Powered by AI</p>
 </div>
 """, unsafe_allow_html=True)
