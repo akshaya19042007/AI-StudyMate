@@ -1,19 +1,20 @@
 import streamlit as st
 import fitz
+import pandas as pd
 
-# -----------------------------------------
+# =========================================
 # PAGE CONFIGURATION
-# -----------------------------------------
+# =========================================
 st.set_page_config(
     page_title="AI StudyMate",
-    page_icon="📚",
+    page_icon="🤖",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-# -----------------------------------------
+# =========================================
 # SESSION STATE
-# -----------------------------------------
+# =========================================
 defaults = {
     "full_text": "",
     "chunks": [],
@@ -22,20 +23,34 @@ defaults = {
     "summary": "",
     "last_answer": "",
     "source_pages": [],
-    "quiz_score": None
+    "quiz_score": None,
+    "quiz_submitted": False,
+    "summary_generated": False,
+    "qna_count": 0
 }
 
 for key, value in defaults.items():
     if key not in st.session_state:
         st.session_state[key] = value
 
-# -----------------------------------------
-# ANIMATED DESIGN CSS
-# -----------------------------------------
+
+# =========================================
+# PREMIUM ANIMATED CSS
+# =========================================
 st.markdown("""
 <style>
 
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
+
+:root {
+    --navy: #100833;
+    --purple: #7025e8;
+    --violet: #a23bff;
+    --cyan: #28d9ff;
+    --pink: #ff54c8;
+    --yellow: #ffbf24;
+    --lavender: #eee5ff;
+}
 
 html, body, [class*="css"] {
     font-family: 'Poppins', sans-serif;
@@ -43,17 +58,17 @@ html, body, [class*="css"] {
 
 .stApp {
     background: linear-gradient(
-        135deg,
-        #f8f5ff,
-        #f0edff,
-        #ffffff,
-        #eee9ff
+        125deg,
+        #e8e1ff,
+        #f7efff,
+        #e3f6ff,
+        #f8e8ff
     );
     background-size: 300% 300%;
-    animation: gradientMove 12s ease infinite;
+    animation: backgroundMove 15s ease infinite;
 }
 
-@keyframes gradientMove {
+@keyframes backgroundMove {
     0% {background-position: 0% 50%;}
     50% {background-position: 100% 50%;}
     100% {background-position: 0% 50%;}
@@ -62,7 +77,7 @@ html, body, [class*="css"] {
 @keyframes fadeUp {
     from {
         opacity: 0;
-        transform: translateY(20px);
+        transform: translateY(22px);
     }
     to {
         opacity: 1;
@@ -70,209 +85,349 @@ html, body, [class*="css"] {
     }
 }
 
+@keyframes floatRobot {
+    0%, 100% {transform: translateY(0);}
+    50% {transform: translateY(-9px);}
+}
+
 @keyframes glow {
     0%, 100% {
-        box-shadow: 0 0 8px #a78bfa;
+        box-shadow: 0 0 10px #9c5cff;
     }
     50% {
-        box-shadow: 0 0 22px #8b5cf6;
+        box-shadow: 0 0 25px #36dfff;
     }
 }
 
 .main .block-container {
-    padding-top: 2rem;
+    max-width: 1450px;
+    padding-top: 1.5rem;
     padding-bottom: 2rem;
-    max-width: 1200px;
 }
+
+/* SIDEBAR */
 
 section[data-testid="stSidebar"] {
     background: linear-gradient(
         180deg,
-        #17102f,
-        #28104d,
-        #35156b
+        #10052e,
+        #21105b,
+        #381078,
+        #190b48
     );
+    border-right: 2px solid rgba(183, 125, 255, 0.3);
 }
 
 section[data-testid="stSidebar"] * {
-    color: white !important;
+    color: #ffffff;
 }
 
-.hero {
-    padding: 35px;
-    border-radius: 25px;
+section[data-testid="stSidebar"] hr {
+    display: none;
+}
+
+.sidebar-logo {
+    text-align: center;
+    padding: 18px 5px 25px;
+    border-radius: 20px;
     background: linear-gradient(
-        120deg,
-        #241044,
-        #6424ae,
-        #9b5de5
+        135deg,
+        rgba(125, 45, 255, .25),
+        rgba(31, 194, 255, .12)
+    );
+    margin-bottom: 20px;
+}
+
+.sidebar-robot {
+    font-size: 65px;
+    display: block;
+    animation: floatRobot 3s ease-in-out infinite;
+    filter: drop-shadow(0 0 12px #48dfff);
+}
+
+.sidebar-logo h1 {
+    font-size: 27px;
+    color: white;
+    font-weight: 800;
+    margin: 5px 0;
+}
+
+.sidebar-logo p {
+    color: #d9c7ff;
+    font-size: 12px;
+}
+
+.sidebar-section {
+    color: #d9c4ff;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin: 20px 0 10px;
+}
+
+/* HERO */
+
+.hero {
+    position: relative;
+    overflow: hidden;
+    padding: 34px;
+    border-radius: 26px;
+    background: linear-gradient(
+        115deg,
+        #100750,
+        #3511a2,
+        #7928d9,
+        #087edb
     );
     color: white;
+    box-shadow: 0 12px 35px rgba(54, 23, 140, .25);
     animation: fadeUp 1s ease;
-    box-shadow: 0 12px 35px rgba(91, 33, 182, 0.25);
-    margin-bottom: 25px;
+    margin-bottom: 24px;
 }
 
 .hero h1 {
     color: white;
-    font-size: 36px;
+    font-size: 37px;
     font-weight: 800;
 }
 
 .hero p {
-    color: #eee4ff;
-    font-size: 15px;
+    color: #eee5ff;
+    font-size: 14px;
 }
+
+.hero-highlight {
+    color: #ffd23f;
+}
+
+.hero-robot {
+    font-size: 100px;
+    text-align: center;
+    animation: floatRobot 3s ease-in-out infinite;
+    filter: drop-shadow(0 0 15px #49dcff);
+}
+
+.hero-tag {
+    display: inline-block;
+    padding: 8px 15px;
+    border-radius: 30px;
+    background: rgba(255,255,255,.15);
+    color: white;
+    font-size: 12px;
+}
+
+/* SECTION HEADINGS */
 
 .section-title {
-    color: #351568;
     font-size: 25px;
     font-weight: 800;
-    margin-top: 20px;
-    margin-bottom: 15px;
+    color: #21106d;
+    margin-top: 22px;
+    margin-bottom: 14px;
 }
 
+/* CARDS */
+
 .info-card {
-    background: rgba(255,255,255,0.88);
+    background: rgba(255,255,255,.88);
     padding: 22px;
     border-radius: 20px;
-    border: 1px solid #e4d7ff;
-    box-shadow: 0 6px 20px rgba(73, 37, 130, 0.08);
-    animation: fadeUp 0.8s ease;
-    transition: all 0.3s ease;
+    border: 1px solid #d9c8ff;
+    box-shadow: 0 7px 22px rgba(75, 38, 150, .09);
+    transition: all .3s ease;
+    animation: fadeUp .7s ease;
     margin-bottom: 15px;
 }
 
 .info-card:hover {
-    transform: translateY(-6px);
-    box-shadow: 0 12px 28px rgba(116, 70, 190, 0.2);
+    transform: translateY(-5px);
+    box-shadow: 0 13px 30px rgba(112, 37, 232, .2);
 }
 
 .info-card h3 {
-    color: #54218c;
-    margin-bottom: 8px;
+    color: #40138d;
 }
 
 .info-card p {
-    color: #635879;
-    font-size: 14px;
+    color: #51456b;
 }
+
+/* METRICS */
+
+div[data-testid="stMetric"] {
+    background: linear-gradient(145deg, #ffffff, #f0e8ff);
+    border: 1px solid #d8c5ff;
+    border-radius: 19px;
+    padding: 18px;
+    box-shadow: 0 7px 20px rgba(80, 40, 150, .1);
+    transition: .3s ease;
+}
+
+div[data-testid="stMetric"]:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(112, 37, 232, .2);
+}
+
+div[data-testid="stMetricLabel"] {
+    color: #5324a4;
+}
+
+div[data-testid="stMetricValue"] {
+    color: #170b53;
+    font-weight: 800;
+}
+
+/* BUTTONS */
 
 .stButton > button {
     background: linear-gradient(
         100deg,
-        #6526b8,
-        #984fe0
+        #6420df,
+        #a02df3,
+        #397bff
     );
     color: white;
     border: none;
-    border-radius: 12px;
-    padding: 10px 22px;
-    font-weight: 600;
-    transition: all 0.3s ease;
+    border-radius: 13px;
+    padding: 11px 18px;
+    font-weight: 700;
+    transition: all .3s ease;
+    box-shadow: 0 5px 15px rgba(112, 37, 232, .2);
 }
 
 .stButton > button:hover {
     transform: translateY(-3px);
-    box-shadow: 0 5px 18px #b38af0;
+    box-shadow: 0 0 20px #9c65ff;
     color: white;
+    border: none;
 }
 
-.stTextInput input {
-    border-radius: 12px;
-    border: 1px solid #cbb5f4;
+/* INPUTS */
+
+.stTextInput input,
+.stTextArea textarea {
+    background: #ffffff !important;
+    color: #211044 !important;
+    border: 1px solid #b99af5 !important;
+    border-radius: 12px !important;
 }
 
-div[data-testid="stMetric"] {
-    background: white;
-    padding: 18px;
-    border-radius: 17px;
-    border: 1px solid #e6d9ff;
-    box-shadow: 0 5px 16px rgba(90, 50, 150, 0.08);
+.stTextInput input::placeholder {
+    color: #75688e !important;
 }
 
-.stTabs [data-baseweb="tab-list"] {
-    gap: 10px;
+/* UPLOAD BOX */
+
+[data-testid="stFileUploader"] {
+    background: linear-gradient(135deg, #25105f, #45208c);
+    border: 2px dashed #a98aff;
+    border-radius: 18px;
+    padding: 14px;
 }
 
-.stTabs [data-baseweb="tab"] {
-    background: #eee7ff;
-    border-radius: 10px;
-    padding: 10px 18px;
-    color: #50218b;
-    font-weight: 600;
-}
-
-.stTabs [aria-selected="true"] {
-    background: #692bb8;
+[data-testid="stFileUploader"] * {
     color: white !important;
 }
 
+[data-testid="stFileUploader"] button {
+    background: linear-gradient(90deg, #7731e9, #a23bff) !important;
+    color: white !important;
+    border: none !important;
+    border-radius: 10px !important;
+}
+
+/* TABS */
+
+.stTabs [data-baseweb="tab-list"] {
+    gap: 8px;
+    background: rgba(255,255,255,.55);
+    padding: 8px;
+    border-radius: 17px;
+}
+
+.stTabs [data-baseweb="tab"] {
+    background: #eee5ff;
+    border-radius: 12px;
+    padding: 12px 18px;
+    color: #32106d;
+    font-weight: 700;
+}
+
+.stTabs [aria-selected="true"] {
+    background: linear-gradient(90deg, #7125e9, #a32cff);
+    color: white !important;
+}
+
+/* RADIO */
+
+.stRadio label {
+    color: #281052 !important;
+    font-weight: 500;
+}
+
+/* EXPANDER */
+
+[data-testid="stExpander"] {
+    background: rgba(255,255,255,.8);
+    border: 1px solid #d8c4ff;
+    border-radius: 15px;
+}
+
+/* SUCCESS / INFO */
+
+div[data-testid="stAlert"] {
+    border-radius: 13px;
+}
+
+/* FOOTER */
+
 .footer {
     text-align: center;
-    color: #7655a2;
-    padding: 25px;
+    color: #4a2389;
+    padding: 30px 10px;
     font-size: 13px;
+    margin-top: 30px;
+    border-top: 1px solid #cbb7f5;
+}
+
+.footer strong {
+    font-size: 20px;
+    color: #4b18a4;
+}
+
+/* PROGRESS */
+
+.stProgress > div > div > div {
+    background: linear-gradient(90deg, #7528e8, #24c9ff);
+}
+
+/* MOBILE */
+
+@media (max-width: 768px) {
+    .hero {
+        padding: 22px;
+    }
+
+    .hero h1 {
+        font-size: 27px;
+    }
+
+    .hero-robot {
+        font-size: 65px;
+    }
+
+    .section-title {
+        font-size: 21px;
+    }
 }
 
 </style>
 """, unsafe_allow_html=True)
 
-# -----------------------------------------
-# SIDEBAR
-# -----------------------------------------
-with st.sidebar:
 
-    st.markdown(
-        "<h1 style='text-align:center;'>📚 AI StudyMate</h1>",
-        unsafe_allow_html=True
-    )
-
-    st.markdown("---")
-
-    st.markdown("### 🚀 Learning Space")
-    st.write("Your AI-powered study companion")
-
-    st.markdown("---")
-
-    st.markdown("### 📄 Upload Study Material")
-
-    uploaded_file = st.file_uploader(
-        "Choose your PDF",
-        type=["pdf"]
-    )
-
-    process_button = st.button(
-        "✨ Process Document",
-        use_container_width=True
-    )
-
-    if uploaded_file:
-        st.success("PDF selected successfully!")
-    else:
-        st.info("Upload a PDF to get started.")
-
-    st.markdown("---")
-    st.caption("💜 Learn Smarter. Grow Faster.")
-
-# -----------------------------------------
-# HERO SECTION
-# -----------------------------------------
-st.markdown("""
-<div class="hero">
-    <h1>✨ Welcome to AI StudyMate</h1>
-    <p>Your intelligent learning companion.</p>
-    <p>
-    Upload your study materials, ask questions,
-    generate summaries and test your knowledge
-    with AI-powered learning tools.
-    </p>
-</div>
-""", unsafe_allow_html=True)
-
-# -----------------------------------------
+# =========================================
 # TEXT CHUNKING
-# -----------------------------------------
+# =========================================
 def create_chunks(text, chunk_size=500):
 
     words = text.split()
@@ -285,9 +440,111 @@ def create_chunks(text, chunk_size=500):
 
     return chunks
 
-# -----------------------------------------
+
+# =========================================
+# SIDEBAR
+# =========================================
+with st.sidebar:
+
+    st.markdown("""
+    <div class="sidebar-logo">
+        <span class="sidebar-robot">🤖</span>
+        <h1>AI StudyMate</h1>
+        <p>Learn Smarter • Study Better</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown(
+        '<div class="sidebar-section">🚀 LEARNING SPACE</div>',
+        unsafe_allow_html=True
+    )
+
+    st.write("Your intelligent AI study companion.")
+
+    st.markdown(
+        '<div class="sidebar-section">📄 UPLOAD STUDY MATERIAL</div>',
+        unsafe_allow_html=True
+    )
+
+    uploaded_file = st.file_uploader(
+        "Choose your PDF",
+        type=["pdf"],
+        help="Upload your study material in PDF format."
+    )
+
+    process_button = st.button(
+        "✨ Process Document",
+        use_container_width=True
+    )
+
+    if uploaded_file:
+        st.success("📄 PDF selected successfully!")
+    else:
+        st.caption("Upload a PDF to unlock learning tools.")
+
+    st.markdown("""
+    <div style="
+        margin-top:25px;
+        padding:20px;
+        border-radius:20px;
+        background:linear-gradient(135deg,#4620a0,#811ce0);
+        text-align:center;
+        box-shadow:0 0 18px rgba(153,80,255,.4);
+    ">
+        <div style="font-size:38px;">🏆</div>
+        <b>You're on the path to success!</b>
+        <p style="font-size:12px;color:#e8d9ff;">
+        Keep learning. Keep growing.
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown(
+        "<p style='text-align:center;color:#d7c3ff;margin-top:25px;'>💜 Learn Smarter. Grow Faster.</p>",
+        unsafe_allow_html=True
+    )
+
+
+# =========================================
+# HERO SECTION
+# =========================================
+hero_col1, hero_col2 = st.columns([2.2, 1])
+
+with hero_col1:
+    st.markdown("""
+    <div class="hero">
+        <span class="hero-tag">✨ AI POWERED LEARNING</span>
+        <h1>Welcome to<br>
+        <span class="hero-highlight">AI StudyMate</span></h1>
+        <p><b>Your intelligent learning companion.</b></p>
+        <p>
+        Upload your study materials, ask questions,
+        generate summaries and test your knowledge
+        with AI-powered learning tools.
+        </p>
+        <p style="color:#ffd44b;font-weight:700;">
+        Dream • Learn • Achieve
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
+
+with hero_col2:
+    st.markdown("""
+    <div class="hero">
+        <div class="hero-robot">🤖</div>
+        <h3 style="text-align:center;color:white;">
+        Your AI Study Buddy
+        </h3>
+        <p style="text-align:center;">
+        Let's make learning smarter!
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
+
+
+# =========================================
 # PDF PROCESSING
-# -----------------------------------------
+# =========================================
 if uploaded_file is not None and process_button:
 
     try:
@@ -315,34 +572,55 @@ if uploaded_file is not None and process_button:
 
         chunks = create_chunks(full_text)
 
-        st.session_state.full_text = full_text
-        st.session_state.chunks = chunks
-        st.session_state.extracted_pages = extracted_pages
-        st.session_state.quiz_data = None
-        st.session_state.summary = ""
-        st.session_state.last_answer = ""
-        st.session_state.source_pages = []
-        st.session_state.quiz_score = None
+        if not full_text.strip():
+            st.warning(
+                "No readable text found in this PDF. "
+                "It may contain scanned pages."
+            )
+
+        else:
+            st.session_state.full_text = full_text
+            st.session_state.chunks = chunks
+            st.session_state.extracted_pages = extracted_pages
+
+            st.session_state.quiz_data = None
+            st.session_state.summary = ""
+            st.session_state.last_answer = ""
+            st.session_state.source_pages = []
+            st.session_state.quiz_score = None
+            st.session_state.quiz_submitted = False
+            st.session_state.summary_generated = False
+            st.session_state.qna_count = 0
+
+            for key in list(st.session_state.keys()):
+                if key.startswith("quiz_choice_"):
+                    del st.session_state[key]
+
+            st.success("🎉 Document processed successfully!")
 
         pdf_document.close()
-
-        st.success("🎉 Document processed successfully!")
 
     except Exception as error:
         st.error(f"PDF Processing Error: {error}")
 
-# -----------------------------------------
+
+# =========================================
 # LOAD PROCESSED DATA
-# -----------------------------------------
+# =========================================
 full_text = st.session_state.full_text
 chunks = st.session_state.chunks
 extracted_pages = st.session_state.extracted_pages
 
-# -----------------------------------------
-# DOCUMENT DASHBOARD
-# -----------------------------------------
+total_pages = len(extracted_pages)
+total_words = len(full_text.split())
+total_chunks = len(chunks)
+
+
+# =========================================
+# LEARNING OVERVIEW
+# =========================================
 st.markdown(
-    "<div class='section-title'>📊 Your Learning Overview</div>",
+    '<div class="section-title">📊 Your Learning Overview</div>',
     unsafe_allow_html=True
 )
 
@@ -352,23 +630,27 @@ if full_text.strip():
 
     col1.metric(
         "📄 Total Pages",
-        len(extracted_pages)
+        total_pages
     )
 
     col2.metric(
         "📝 Total Words",
-        len(full_text.split())
+        total_words
     )
 
     col3.metric(
         "🧩 Total Chunks",
-        len(chunks)
+        total_chunks
     )
 
     with st.expander("📖 View Extracted Document Text"):
 
         for item in extracted_pages:
-            st.markdown(f"**Page {item['page']}**")
+
+            st.markdown(
+                f"**📄 Page {item['page']}**"
+            )
+
             st.write(item["text"])
 
 else:
@@ -383,11 +665,12 @@ else:
     </div>
     """, unsafe_allow_html=True)
 
-# -----------------------------------------
-# LEARNING MODULES
-# -----------------------------------------
+
+# =========================================
+# LEARNING STUDIO
+# =========================================
 st.markdown(
-    "<div class='section-title'>🎓 AI Learning Studio</div>",
+    '<div class="section-title">🎓 AI Learning Studio</div>',
     unsafe_allow_html=True
 )
 
@@ -398,24 +681,31 @@ chat_tab, summary_tab, quiz_tab, progress_tab = st.tabs([
     "📈 Progress"
 ])
 
-# -----------------------------------------
+
+# =========================================
 # CHAT Q&A
-# -----------------------------------------
+# =========================================
 with chat_tab:
 
     st.subheader("💬 AI Document Assistant")
 
-    st.write("Ask questions based on your uploaded PDF.")
+    st.write(
+        "Ask questions based on your uploaded PDF."
+    )
 
     question = st.text_input(
         "What would you like to know?",
+        placeholder="Enter your question here...",
         key="document_question"
     )
 
     if st.button("🚀 Get Answer"):
 
         if not full_text.strip():
-            st.warning("Please upload and process a PDF first.")
+
+            st.warning(
+                "Please upload and process a PDF first."
+            )
 
         elif question.strip():
 
@@ -430,6 +720,7 @@ with chat_tab:
                 )
 
                 st.session_state.last_answer = answer
+                st.session_state.qna_count += 1
 
                 source_pages = [
                     item["page"]
@@ -443,18 +734,21 @@ with chat_tab:
                 st.session_state.source_pages = source_pages
 
             except Exception as error:
+
                 st.error(f"Q&A Error: {error}")
 
         else:
+
             st.warning("Please enter a question.")
 
     if st.session_state.last_answer:
 
-        st.markdown("### ✨ AI Answer")
-        st.markdown(
-            f"<div class='info-card'>{st.session_state.last_answer}</div>",
-            unsafe_allow_html=True
-        )
+        st.markdown("### ✨ AI Generated Answer")
+
+        with st.container(border=True):
+            st.markdown(
+                st.session_state.last_answer
+            )
 
         st.markdown("### 📄 Possible Source Pages")
 
@@ -467,11 +761,15 @@ with chat_tab:
             )
 
         else:
-            st.info("Source page could not be identified.")
 
-# -----------------------------------------
+            st.info(
+                "Source page could not be identified."
+            )
+
+
+# =========================================
 # SUMMARY
-# -----------------------------------------
+# =========================================
 with summary_tab:
 
     st.subheader("📖 Smart AI Summary")
@@ -483,7 +781,10 @@ with summary_tab:
     if st.button("✨ Generate Summary"):
 
         if not full_text.strip():
-            st.warning("Please upload and process a PDF first.")
+
+            st.warning(
+                "Please upload and process a PDF first."
+            )
 
         else:
 
@@ -496,31 +797,40 @@ with summary_tab:
                     engine.generate_summary(full_text)
                 )
 
+                st.session_state.summary_generated = True
+
             except Exception as error:
+
                 st.error(f"Summary Error: {error}")
 
     if st.session_state.summary:
 
         st.markdown("### 🌟 Your Study Summary")
 
-        st.markdown(
-            f"<div class='info-card'>{st.session_state.summary}</div>",
-            unsafe_allow_html=True
-        )
+        with st.container(border=True):
+            st.markdown(
+                st.session_state.summary
+            )
 
-# -----------------------------------------
+
+# =========================================
 # QUIZ
-# -----------------------------------------
+# =========================================
 with quiz_tab:
 
     st.subheader("📝 AI Quiz Challenge")
 
-    st.write("Test your understanding with AI-generated questions.")
+    st.write(
+        "Test your understanding with AI-generated questions."
+    )
 
     if st.button("🎯 Generate Quiz"):
 
         if not full_text.strip():
-            st.warning("Please upload and process a PDF first.")
+
+            st.warning(
+                "Please upload and process a PDF first."
+            )
 
         else:
 
@@ -529,127 +839,286 @@ with quiz_tab:
 
                 engine = QuestionAnswerEngine()
 
-                st.session_state.quiz_data = (
-                    engine.generate_quiz(full_text)
-                )
+                new_quiz = engine.generate_quiz(full_text)
 
-                st.session_state.quiz_score = None
+                if not new_quiz:
+                    st.warning("No quiz questions were generated.")
+
+                else:
+                    for key in list(st.session_state.keys()):
+                        if key.startswith("quiz_choice_"):
+                            del st.session_state[key]
+
+                    st.session_state.quiz_data = new_quiz
+                    st.session_state.quiz_score = None
+                    st.session_state.quiz_submitted = False
 
             except Exception as error:
+
                 st.error(f"Quiz Error: {error}")
 
-    if st.session_state.quiz_data:
+    quiz_data = st.session_state.quiz_data
 
-        for i, item in enumerate(
-            st.session_state.quiz_data
-        ):
+    if quiz_data:
+
+        st.markdown("### 🧠 Answer the following questions")
+
+        for i, item in enumerate(quiz_data):
 
             st.markdown(
-                f"<div class='info-card'><h3>Question {i+1}</h3>"
-                f"<p>{item['question']}</p></div>",
+                f"**Question {i + 1} of {len(quiz_data)}**"
+            )
+
+            st.markdown(
+                f"<div class='info-card'><h3>Q{i + 1}. {item['question']}</h3></div>",
                 unsafe_allow_html=True
             )
 
+            options = item["options"]
+
             st.radio(
                 "Choose your answer",
-                options=list(item["options"].keys()),
-                format_func=lambda key, opts=item["options"]: (
+                options=list(options.keys()),
+                format_func=lambda key, opts=options: (
                     f"{key}) {opts[key]}"
                 ),
-                key=f"week3_quiz_{i}"
+                key=f"quiz_choice_{i}",
+                disabled=st.session_state.quiz_submitted
             )
 
-        if st.button("🏆 Submit Quiz"):
-
-            score = 0
-
-            for i, item in enumerate(
-                st.session_state.quiz_data
-            ):
+            if st.session_state.quiz_submitted:
 
                 selected = st.session_state.get(
-                    f"week3_quiz_{i}"
+                    f"quiz_choice_{i}"
                 )
 
-                if selected == item["answer"]:
-                    score += 1
+                correct = str(item["answer"]).strip()
 
-            st.session_state.quiz_score = score
+                selected_text = (
+                    str(options.get(selected, selected)).strip()
+                    if selected is not None else ""
+                )
 
-        if st.session_state.quiz_score is not None:
+                correct_text = (
+                    str(options.get(correct, correct)).strip()
+                )
 
-            total = len(st.session_state.quiz_data)
+                is_correct = (
+                    selected is not None
+                    and (
+                        selected.strip().lower() == correct.lower()
+                        or selected_text.lower() == correct.lower()
+                    )
+                )
 
-            st.success(
-                f"🎉 Your Score: {st.session_state.quiz_score}/{total}"
+                if is_correct:
+
+                    st.success("✅ Correct Answer!")
+
+                else:
+
+                    st.error("❌ Incorrect Answer")
+
+                    st.info(
+                        f"Correct Answer: {correct}) {correct_text}"
+                    )
+
+                st.divider()
+
+        if not st.session_state.quiz_submitted:
+
+            if st.button("🏆 Submit Quiz"):
+
+                score = 0
+
+                for i, item in enumerate(quiz_data):
+
+                    selected = st.session_state.get(
+                        f"quiz_choice_{i}"
+                    )
+
+                    correct = str(item["answer"]).strip()
+
+                    options = item["options"]
+
+                    selected_text = (
+                        str(options.get(selected, selected)).strip()
+                        if selected is not None else ""
+                    )
+
+                    correct_text = (
+                        str(options.get(correct, correct)).strip()
+                    )
+
+                    if (
+                        selected is not None
+                        and (
+                            selected.strip().lower() == correct.lower()
+                            or selected_text.lower() == correct.lower()
+                        )
+                    ):
+                        score += 1
+
+                st.session_state.quiz_score = score
+                st.session_state.quiz_submitted = True
+                st.rerun()
+
+        if st.session_state.quiz_submitted:
+
+            total = len(quiz_data)
+            score = st.session_state.quiz_score or 0
+
+            percentage = (
+                (score / total) * 100 if total else 0
             )
 
-            st.progress(
-                st.session_state.quiz_score / total
-                if total else 0
-            )
+            st.markdown("### 🏆 Your Quiz Result")
 
-# -----------------------------------------
+            col1, col2, col3 = st.columns(3)
+
+            col1.metric("Correct Answers", score)
+            col2.metric("Total Questions", total)
+            col3.metric("Score Percentage", f"{percentage:.1f}%")
+
+            st.progress(percentage / 100)
+
+            if percentage >= 80:
+                st.success("🌟 Excellent work! Keep it up!")
+
+            elif percentage >= 50:
+                st.info("👏 Good effort! Keep practising.")
+
+            else:
+                st.warning("💪 Keep learning. You can improve!")
+
+            if st.button("🔄 Try a New Quiz"):
+
+                st.session_state.quiz_data = None
+                st.session_state.quiz_score = None
+                st.session_state.quiz_submitted = False
+
+                for key in list(st.session_state.keys()):
+                    if key.startswith("quiz_choice_"):
+                        del st.session_state[key]
+
+                st.rerun()
+
+
+# =========================================
 # PROGRESS DASHBOARD
-# -----------------------------------------
+# =========================================
 with progress_tab:
 
     st.subheader("📈 Your Learning Progress")
 
+    pdf_done = 1 if full_text.strip() else 0
+    qna_done = 1 if st.session_state.qna_count > 0 else 0
+    summary_done = 1 if st.session_state.summary_generated else 0
+    quiz_done = 1 if st.session_state.quiz_submitted else 0
+
+    completed = (
+        pdf_done + qna_done + summary_done + quiz_done
+    )
+
+    progress_percentage = (completed / 4) * 100
+
     col1, col2, col3 = st.columns(3)
 
     col1.metric(
-        "Topics Covered",
-        len(chunks)
+        "📚 Topics Covered",
+        total_chunks
     )
 
     col2.metric(
-        "Pages Studied",
-        len(extracted_pages)
+        "📄 Pages Studied",
+        total_pages
     )
 
     col3.metric(
-        "Quiz Questions",
+        "📝 Quiz Questions",
         len(st.session_state.quiz_data or [])
     )
 
-    st.markdown("### 🌱 Learning Activity")
+    st.markdown("### 🌟 Overall Learning Progress")
 
-    if full_text.strip():
-
-        st.success("PDF processing completed.")
-
-        st.write("📚 Study Material: Uploaded")
-        st.write("🧠 Learning Modules: Available")
-
-    else:
-
-        st.info("Upload a PDF to begin tracking progress.")
-
-    if st.session_state.quiz_score is not None:
-
-        st.markdown("### 🏆 Latest Quiz Result")
-
-        st.write(
-            f"Score: {st.session_state.quiz_score}/"
-            f"{len(st.session_state.quiz_data)}"
-        )
-
-    st.markdown("### 🎯 Improvement Areas")
-
-    st.info(
-        "Your learning progress and weak areas "
-        "can be updated through quiz performance."
+    st.markdown(
+        f"<h2 style='color:#6420df;'>{progress_percentage:.0f}% Completed</h2>",
+        unsafe_allow_html=True
     )
 
-# -----------------------------------------
+    st.progress(progress_percentage / 100)
+
+    st.markdown("### 📊 Learning Activity Chart")
+
+    progress_df = pd.DataFrame({
+        "Module": [
+            "PDF",
+            "Q&A",
+            "Summary",
+            "Quiz"
+        ],
+        "Completion": [
+            pdf_done * 100,
+            qna_done * 100,
+            summary_done * 100,
+            quiz_done * 100
+        ]
+    })
+
+    st.bar_chart(
+        progress_df,
+        x="Module",
+        y="Completion"
+    )
+
+    st.markdown("### 🎯 Learning Module Status")
+
+    status_items = [
+        ("📄 PDF Processing", pdf_done),
+        ("💬 Chat Q&A", qna_done),
+        ("📖 Summary", summary_done),
+        ("📝 Quiz", quiz_done)
+    ]
+
+    for label, status in status_items:
+
+        if status:
+            st.success(f"✅ {label} — Completed")
+        else:
+            st.info(f"⏳ {label} — Pending")
+
+    if st.session_state.quiz_submitted:
+
+        st.markdown("### 🏆 Latest Quiz Performance")
+
+        total = len(st.session_state.quiz_data or [])
+        score = st.session_state.quiz_score or 0
+
+        percentage = (
+            (score / total) * 100 if total else 0
+        )
+
+        st.metric(
+            "Latest Quiz Score",
+            f"{score}/{total}",
+            f"{percentage:.1f}%"
+        )
+
+    st.markdown("### 💜 Keep Going!")
+
+    st.write(
+        "Every question you ask and every topic you study "
+        "takes you one step closer to your learning goals."
+    )
+
+
+# =========================================
 # FOOTER
-# -----------------------------------------
+# =========================================
 st.markdown("""
 <div class="footer">
-    <h3>💜 AI StudyMate</h3>
-    Learn Smarter • Study Better • Grow Faster
-    <br><br>
-    © 2026 AI StudyMate | Powered by AI
+    <strong>🤖 AI StudyMate</strong>
+    <p>Learn Smarter • Study Better • Grow Faster</p>
+    <p>© 2026 AI StudyMate | Powered by AI</p>
 </div>
 """, unsafe_allow_html=True)
