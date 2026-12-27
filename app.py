@@ -175,18 +175,17 @@ section[data-testid="stSidebar"] hr {
     overflow: hidden;
     background: linear-gradient(115deg, #49358F, #7657D5, #A18AEF, #6249B8);
     background-size: 240% 240%;
-    animation: gradientMove 11s ease infinite, fadeUp .8s ease;
+    animation: gradientMove 11s ease infinite, heroGlow 4s ease-in-out infinite, fadeUp .8s ease;
     box-shadow: 0 12px 30px rgba(91,68,171,.20);
     border: 1px solid rgba(255,255,255,.55);
 }
-
 .hero::after {
     content: "🤖";
     position: absolute;
     right: 25px;
     top: 18px;
     font-size: 35px;
-    animation: floatSoft 2.5s ease-in-out infinite;
+    animation: robotHeadFloat 2.8s ease-in-out infinite;
     z-index: 5;
     pointer-events: none;
 }
@@ -613,6 +612,137 @@ h1, h2, h3, h4 {
     .hero-highlight { font-size: 25px; }
     .robot-panel { min-height: 250px; }
 }
+
+
+/* ===== FOCUSBUDDY SIGNATURE AI-LAB MOTION ===== */
+@keyframes heroGlow {
+    0%, 100% { box-shadow: 0 12px 30px rgba(91,68,171,.20), 0 0 0 rgba(157,126,255,0); }
+    50% { box-shadow: 0 16px 38px rgba(91,68,171,.30), 0 0 24px rgba(157,126,255,.28); }
+}
+@keyframes ambientDrift {
+    0%, 100% { background-position: 0% 0%, 100% 35%, 50% 50%; }
+    50% { background-position: 14% 18%, 86% 55%, 50% 50%; }
+}
+@keyframes robotHeadFloat {
+    0%, 100% { transform: translateY(0) rotate(-5deg); }
+    50% { transform: translateY(-7px) rotate(6deg); }
+}
+@keyframes robotBlink {
+    0%, 43%, 48%, 100% { transform: scaleY(1); }
+    45%, 46% { transform: scaleY(.12); }
+}
+@keyframes robotNod {
+    0%, 100% { transform: rotate(0deg); }
+    50% { transform: rotate(3deg) translateY(-2px); }
+}
+@keyframes orbitPulse {
+    0%, 100% { opacity: .28; transform: scale(.96) rotate(0deg); }
+    50% { opacity: .72; transform: scale(1.04) rotate(8deg); }
+}
+@keyframes laptopPulse {
+    0%, 100% { box-shadow: 0 0 5px rgba(169,243,255,.18); }
+    50% { box-shadow: 0 0 17px rgba(89,220,255,.65); }
+}
+@keyframes buttonShine {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 200% 50%; }
+}
+
+/* Slowly shifting ambient colour field */
+.stApp {
+    background-size: 140% 140%, 140% 140%, auto;
+    animation: ambientDrift 22s ease-in-out infinite;
+}
+
+/* Holographic hero edge and text depth */
+.hero {
+    isolation: isolate;
+    transition: transform .35s ease, box-shadow .35s ease;
+}
+.hero:hover { transform: translateY(-4px); }
+.hero-tag {
+    background-image: linear-gradient(110deg, rgba(255,255,255,.10), rgba(255,255,255,.34), rgba(255,255,255,.10));
+    background-size: 220% 100%;
+    animation: buttonShine 5s linear infinite;
+}
+
+/* Robot animation: floating body, blinking eyes and glowing laptop */
+.robot-panel {
+    position: relative;
+    isolation: isolate;
+    transition: transform .35s ease, box-shadow .35s ease;
+}
+.robot-panel::before,
+.robot-panel::after {
+    content: "";
+    position: absolute;
+    width: 190px;
+    height: 190px;
+    left: 50%;
+    top: 38%;
+    border: 1px solid rgba(139,116,220,.28);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 0;
+    animation: orbitPulse 6s ease-in-out infinite;
+}
+.robot-panel::after {
+    width: 225px;
+    height: 225px;
+    border-style: dashed;
+    animation-duration: 9s;
+    animation-direction: reverse;
+}
+.robot-scene { z-index: 2; animation: floatSoft 3.8s ease-in-out infinite; }
+.robot-head { transform-origin: 50% 85%; animation: robotNod 4.2s ease-in-out infinite; }
+.robot-eye { transform-origin: center; animation: robotBlink 5.2s infinite; }
+.robot-eye.right { animation-delay: .12s; }
+.robot-antenna:after { animation: glow 2.2s ease-in-out infinite; }
+.robot-laptop { animation: laptopPulse 2.8s ease-in-out infinite; }
+.robot-caption, .robot-panel .small-note { position: relative; z-index: 3; }
+.robot-panel:hover { transform: translateY(-4px); box-shadow: 0 16px 34px rgba(99,75,170,.20); }
+
+/* Interactive hologram cards */
+.info-card, div[data-testid="stMetric"] {
+    transition: transform .28s ease, box-shadow .28s ease, border-color .28s ease;
+}
+.info-card:hover, div[data-testid="stMetric"]:hover {
+    transform: translateY(-5px);
+    border-color: #B5A0F1;
+    box-shadow: 0 12px 28px rgba(112,82,205,.17);
+}
+.stButton > button { background-size: 220% 220%; }
+.stButton > button:hover { filter: brightness(1.08); }
+[data-testid="stFileUploader"] {
+    transition: box-shadow .3s ease, border-color .3s ease, transform .3s ease;
+}
+[data-testid="stFileUploader"]:hover {
+    border-color: #7652D6 !important;
+    box-shadow: 0 0 0 4px rgba(118,82,214,.08), 0 8px 22px rgba(118,82,214,.12);
+}
+
+/* Animated circular learning-progress display */
+.progress-ring-wrap { display:flex; justify-content:center; align-items:center; padding:12px 0 20px; }
+.progress-ring {
+    width:154px; height:154px; border-radius:50%; display:grid; place-items:center;
+    background: conic-gradient(#7652D6 var(--progress), #EAE4FA 0);
+    box-shadow: 0 0 0 8px rgba(118,82,214,.07), 0 10px 28px rgba(91,68,171,.16);
+    animation: ringAppear 1.1s ease both;
+}
+.progress-ring-inner {
+    width:126px; height:126px; border-radius:50%; background:#FBFAFF;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    border:1px solid #E5DFFC;
+}
+.progress-ring-value { color:#5134A5; font-size:28px; line-height:1.1; font-weight:800; }
+.progress-ring-label { color:#716B86; font-size:11px; font-weight:700; letter-spacing:.6px; margin-top:5px; }
+@keyframes ringAppear { from { transform:scale(.82) rotate(-35deg); opacity:.3; } to { transform:scale(1) rotate(0); opacity:1; } }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -1058,6 +1188,17 @@ with progress_tab:
     st.markdown("### 🌟 Overall Learning Progress")
     st.markdown(
         f"<h2 style='color:#7156C8;'>{progress_percentage:.0f}% Completed</h2>",
+        unsafe_allow_html=True
+    )
+    st.markdown(
+        f"""<div class="progress-ring-wrap">
+        <div class="progress-ring" style="--progress:{progress_percentage}%">
+            <div class="progress-ring-inner">
+                <div class="progress-ring-value">{progress_percentage:.0f}%</div>
+                <div class="progress-ring-label">LEARNING GOAL</div>
+            </div>
+        </div>
+        </div>""",
         unsafe_allow_html=True
     )
     st.progress(progress_percentage / 100)
