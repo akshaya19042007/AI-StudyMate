@@ -2,6 +2,7 @@ streamlit
 PyMuPDF
 chromadb
 sentence-transformers
-openai
+google-genai
 python-dotenv
 pandas
+openai
