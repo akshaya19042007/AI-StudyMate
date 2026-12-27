@@ -171,11 +171,24 @@ section[data-testid="stSidebar"] hr {
     padding: 30px 32px;
     border-radius: 25px;
     color: white;
+    position: relative;
+    overflow: hidden;
     background: linear-gradient(115deg, #49358F, #7657D5, #A18AEF, #6249B8);
     background-size: 240% 240%;
     animation: gradientMove 11s ease infinite, fadeUp .8s ease;
     box-shadow: 0 12px 30px rgba(91,68,171,.20);
     border: 1px solid rgba(255,255,255,.55);
+}
+
+.hero::after {
+    content: "🤖";
+    position: absolute;
+    right: 25px;
+    top: 18px;
+    font-size: 35px;
+    animation: floatSoft 2.5s ease-in-out infinite;
+    z-index: 5;
+    pointer-events: none;
 }
 .hero-tag {
     display: inline-block;
@@ -203,8 +216,9 @@ section[data-testid="stSidebar"] hr {
     text-shadow: 0 3px 14px rgba(42,25,91,.25);
 }
 .hero p {
-    color: #F3EFFF;
+    color: #FFFFFF;
     font-size: 13px;
+    font-weight: 600;
     line-height: 1.7;
     margin: 7px 0;
 }
