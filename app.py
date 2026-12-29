@@ -895,6 +895,12 @@ if uploaded_file is not None and process_button:
             item["text"] for item in extracted_pages
         )
         chunks = create_chunks(extracted_pages)
+        embedding_generator = EmbeddingGenerator()
+        texts = [chunk["text"] for chunk in chunks]
+        embeddings = embedding_generator.generate_embeddings(texts)
+        vector_store = VectorStore()
+        vector_store.add_documents(chunks, embeddings)
+
 
         if not full_text.strip():
             st.warning(
