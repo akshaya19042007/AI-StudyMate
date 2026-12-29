@@ -36,14 +36,21 @@ for key, value in defaults.items():
 # =========================================================
 # HELPER FUNCTIONS
 # =========================================================
-def create_chunks(text, chunk_size=500):
-    words = text.split()
-    return [
-        " ".join(words[i:i + chunk_size])
-        for i in range(0, len(words), chunk_size)
-    ]
+def create_chunks(extracted_pages, chunk_size=500):
+    chunks = []
 
+    for page_data in extracted_pages:
+        words = page_data["text"].split()
 
+        for i in range(0, len(words), chunk_size):
+            chunk_text = " ".join(words[i:i + chunk_size])
+
+            chunks.append({
+                "text": chunk_text,
+                "page": page_data["page"]
+            })
+
+    return chunks
 def answer_is_correct(selected, answer, options):
     if selected is None:
         return False
