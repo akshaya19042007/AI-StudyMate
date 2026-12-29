@@ -5,7 +5,7 @@ class VectorStore:
 
     def __init__(self, collection_name="study_documents"):
 
-        self.client = chromadb.Client()
+        self.client = chromadb.PersistentClient(path="chromadb")
 
         self.collection = self.client.get_or_create_collection(
             name=collection_name
