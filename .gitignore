@@ -31,4 +31,4 @@ tempCodeRunnerFile.py
 .pytest_cache/
 .ruff_cache/
 .coverage
-venv312/
+/venv312
