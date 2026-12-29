@@ -3,7 +3,7 @@
 .env.*
 !.env.example
 
-# Virtual environment
+#Virtual environment
 venv/
 venu/
 .venv/
