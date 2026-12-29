@@ -2,12 +2,14 @@
 .env
 .env.*
 !.env.example
+.ev
 
-#Virtual environment
+# Virtual environments
 venv/
 venu/
 .venv/
 ENV/
+/venv312/
 
 # Python cache
 __pycache__/
@@ -31,5 +33,11 @@ tempCodeRunnerFile.py
 .pytest_cache/
 .ruff_cache/
 .coverage
-/venv312
-.ev
+
+# PyPI
+.pypirc
+
+# Marimo
+marimo/_static/
+marimo/_lsp/
+__marimo__/
