@@ -1,5 +1,7 @@
 import streamlit as st
 import fitz
+from embeddings import EmbeddingGenerator
+from vector_store import VectorStore
 
 # =========================================================
 # PAGE CONFIGURATION
