@@ -892,7 +892,7 @@ if uploaded_file is not None and process_button:
         full_text = "\n".join(
             item["text"] for item in extracted_pages
         )
-        chunks = create_chunks(full_text)
+        chunks = create_chunks(extracted_pages)
 
         if not full_text.strip():
             st.warning(
