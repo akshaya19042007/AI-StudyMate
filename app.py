@@ -1011,20 +1011,14 @@ with chat_tab:
                 from qa_engine import QuestionAnswerEngine
 
                 engine = QuestionAnswerEngine()
-                answer = engine.generate_answer(question, chunks[:5])
-
-                st.session_state.last_answer = answer
-                st.session_state.qna_count += 1
-
-                source_pages = [
-                    item["page"]
-                    for item in extracted_pages
-                    if any(
-                        word.lower() in item["text"].lower()
-                        for word in question.split()
-                    )
-                ]
-                st.session_state.source_pages = source_pages
+                query_embedding = embedding_generator.generate_single_embedding(question)
+                search_results = vector_store.search_documents(query_embedding, top_k=3)
+                retrieved_chunks = search_results["documents"][0]
+                retrieved_metadata = search_results["metadatas"][0]
+                answer = engine.generate_answer(question, retrieved_chunks)
+                source_pages = sorted(set(
+                    item["page"] for item in retrieved_metadata
+                ))
 
             except Exception as error:
                 st.error(f"Q&A Error: {error}")
