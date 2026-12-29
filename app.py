@@ -1011,6 +1011,8 @@ with chat_tab:
                 from qa_engine import QuestionAnswerEngine
 
                 engine = QuestionAnswerEngine()
+                embedding_generator = EmbeddingGenerator()
+                vector_store = VectorStore()
                 query_embedding = embedding_generator.generate_single_embedding(question)
                 search_results = vector_store.search_documents(query_embedding, top_k=3)
                 retrieved_chunks = search_results["documents"][0]
